@@ -47,3 +47,5 @@ tatus
 
 # Secrets
 .env
+.env.verify
+__pycache__/

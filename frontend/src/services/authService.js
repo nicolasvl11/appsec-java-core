@@ -59,7 +59,7 @@ export const authService = {
   },
 
   signOut() {
-    return apiClient.post('/api/v1/auth/logout')
+    return apiClient.post('/api/v1/auth/logout', { refreshToken: this.getRefreshToken() })
       .catch(() => {})
       .finally(() => this.logout());
   },

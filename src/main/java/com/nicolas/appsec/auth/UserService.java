@@ -15,11 +15,14 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditEventService auditService;
+    private final RefreshTokenService refreshTokenService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditEventService auditService) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditEventService auditService,
+                       RefreshTokenService refreshTokenService) {
         this.userRepository  = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService    = auditService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     public UserProfileResponse getProfile(String username) {
@@ -58,6 +61,7 @@ public class UserService {
         }
 
         user.updatePassword(passwordEncoder.encode(request.newPassword()));
+        refreshTokenService.revokeAll(username);
         auditService.recordSecurityEvent(username, "password_change", "/api/v1/users/me/password", Map.of());
     }
 }

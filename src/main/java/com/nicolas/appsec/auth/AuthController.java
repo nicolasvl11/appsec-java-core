@@ -79,11 +79,13 @@ public class AuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Logout — invalidate access token",
-            description = "Blacklists the Bearer token so it cannot be reused before its natural expiry.")
+            description = "Blacklists the Bearer token and revokes all refresh tokens of the user. "
+                    + "The optional refreshToken in the body is revoked even if the Bearer token has expired.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Token invalidated")
     })
     public void logout(HttpServletRequest request,
+                       @RequestBody(required = false) LogoutRequest body,
                        @AuthenticationPrincipal UserDetails principal) {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
@@ -92,6 +94,8 @@ public class AuthController {
                 blacklistService.blacklist(jwtService.extractJti(token), jwtService.extractExpiration(token));
             }
         }
+        authService.logout(principal != null ? principal.getUsername() : null,
+                body != null ? body.refreshToken() : null);
         String actor = principal != null ? principal.getUsername() : "anonymous";
         auditService.recordSecurityEvent(actor, "logout", "/api/v1/auth/logout", Map.of());
     }

@@ -92,6 +92,19 @@ public class AuthService implements UserDetailsService {
         return new AuthResponse(access, refresh, user.getUsername(), user.getRole().name());
     }
 
+    /**
+     * Revokes refresh tokens on logout. With a valid access token, every session of the user ends.
+     * If the access token already expired, the refresh token itself identifies the session to end.
+     */
+    public void logout(String username, String rawRefreshToken) {
+        if (username != null) {
+            refreshTokenService.revokeAll(username);
+        }
+        if (rawRefreshToken != null) {
+            refreshTokenService.revoke(rawRefreshToken);
+        }
+    }
+
     public AuthResponse refresh(String rawRefreshToken) {
         String username = refreshTokenService.verify(rawRefreshToken);
         refreshTokenService.revoke(rawRefreshToken);

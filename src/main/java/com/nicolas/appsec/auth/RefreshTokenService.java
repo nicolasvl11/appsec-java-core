@@ -51,6 +51,12 @@ public class RefreshTokenService {
         repo.findByTokenHash(sha256(rawToken)).ifPresent(RefreshToken::revoke);
     }
 
+    /** Ends every session of the user, on all devices. */
+    @Transactional
+    public void revokeAll(String username) {
+        repo.revokeAllByUsername(username);
+    }
+
     static String sha256(String input) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256")

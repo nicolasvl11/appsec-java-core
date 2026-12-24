@@ -44,7 +44,7 @@ function OAuth2Redirect() {
 
 function AdminRoute({ children }) {
   if (!authService.isAuthenticated()) return <Navigate to="/login" replace />;
-  if (!authService.isAdmin()) return <Navigate to="/dashboard" replace />;
+  if (!authService.isAdmin()) return <Navigate to="/profile" replace />;
   return children;
 }
 
@@ -58,9 +58,9 @@ export default function App() {
         <Route
           path="/dashboard"
           element={
-            <ProtectedRoute>
+            <AdminRoute>
               <AuditDashboard />
-            </ProtectedRoute>
+            </AdminRoute>
           }
         />
         <Route

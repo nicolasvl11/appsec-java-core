@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -47,7 +48,15 @@ class AuditEventControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "USER")
+    void user_role_is_forbidden_403() throws Exception {
+        mvc.perform(get("/api/v1/audit-events/recent"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
     void returns_page_of_events_with_defaults() throws Exception {
         doNothing().when(auditEventService).recordHttpEvent(
                 anyString(), anyString(), anyString(), anyInt(), anyString(), anyString(), anyLong(), anyString());
@@ -66,7 +75,7 @@ class AuditEventControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void custom_page_and_size_are_forwarded_to_repo() throws Exception {
         doNothing().when(auditEventService).recordHttpEvent(
                 anyString(), anyString(), anyString(), anyInt(), anyString(), anyString(), anyLong(), anyString());
@@ -81,14 +90,14 @@ class AuditEventControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void size_over_100_returns_400() throws Exception {
         mvc.perform(get("/api/v1/audit-events/recent?size=200"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void negative_page_returns_400() throws Exception {
         mvc.perform(get("/api/v1/audit-events/recent?page=-1"))
                 .andExpect(status().isBadRequest());

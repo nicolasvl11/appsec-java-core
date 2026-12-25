@@ -12,6 +12,8 @@ jobs:
       contents: read
       packages: write
       security-events: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:latest
 
     steps:
       - name: Checkout repository
@@ -19,13 +21,6 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract Docker metadata
         id: meta
@@ -36,50 +31,54 @@ jobs:
             type=sha,prefix=sha-
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
-      - name: Build and push Docker image
+      - name: Build image locally
         uses: docker/build-push-action@v5
         with:
           context: .
-          push: true
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Run Trivy scan — report vulnerabilities (informational)
-        uses: aquasecurity/trivy-action@master
+      - name: Trivy report (CRITICAL and HIGH)
+        # v0.36.0, pinned by commit: a tag or branch can be moved to malicious code.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: ghcr.io/${{ github.repository }}:latest
-          format: table
-          exit-code: '0'
-          ignore-unfixed: true
-          severity: CRITICAL,HIGH
-
-      - name: Run Trivy scan — SARIF output for GitHub Security tab
-        uses: aquasecurity/trivy-action@master
-        if: always()
-        with:
-          image-ref: ghcr.io/${{ github.repository }}:latest
+          image-ref: ${{ env.IMAGE }}
           format: sarif
           output: trivy-results.sarif
           exit-code: '0'
           ignore-unfixed: true
           severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
 
-      - name: Upload Trivy SARIF to GitHub Security tab
+      - name: Upload report to the GitHub Security tab
         uses: github/codeql-action/upload-sarif@v4
-        if: always()
         with:
           sarif_file: trivy-results.sarif
         continue-on-error: true
 
-      - name: Add scan summary
-        if: always()
+      - name: Trivy gate (stop on CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: CRITICAL
+          trivyignores: .trivyignore.yaml
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the scanned image
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
         run: |
-          echo "## Docker Build & Security Scan" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Image pushed:** \`ghcr.io/${{ github.repository }}:latest\`" >> $GITHUB_STEP_SUMMARY
-          echo "**SHA tag:** \`ghcr.io/${{ github.repository }}:sha-${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- Trivy scans CRITICAL and HIGH vulnerabilities (informational)" >> $GITHUB_STEP_SUMMARY
-          echo "- Findings visible in GitHub Security tab (SARIF)" >> $GITHUB_STEP_SUMMARY
+          for tag in $TAGS; do docker push "$tag"; done
+          echo "Published after passing the Trivy gate: $TAGS" >> "$GITHUB_STEP_SUMMARY"

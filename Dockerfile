@@ -14,6 +14,9 @@ RUN ./mvnw package -DskipTests -B -q
 # ── Runtime stage ─────────────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine AS runtime
 
+# Install OS security patches released after the base image was built.
+RUN apk upgrade --no-cache
+
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 WORKDIR /app

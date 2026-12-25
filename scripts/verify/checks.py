@@ -7,6 +7,7 @@ import json
 import secrets
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -17,6 +18,8 @@ COMPOSE = [
     "docker", "compose", "-p", "appsec-verify", "--env-file", ".env.verify",
     "-f", "docker-compose.yml", "-f", "scripts/verify/compose.verify.yml",
 ]
+AUDIT = "/api/v1/audit-events/recent"
+PROMETHEUS = "http://127.0.0.1:19090"
 failures = 0
 
 
@@ -105,16 +108,46 @@ def check_roles(token):
     expect("admin area without JWT", call("GET", "/api/v1/admin")[0], 401)
     expect("admin area as USER", call("GET", "/api/v1/admin", token)[0], 403)
     expect("user list as USER", call("GET", "/api/v1/admin/users", token)[0], 403)
+    expect("audit events as USER", call("GET", AUDIT, token)[0], 403)
+    expect("actuator metrics as USER", call("GET", "/actuator/metrics", token)[0], 403)
     # There is no seeded admin. The username is generated above, so it is safe to inline.
     compose("exec", "-T", "postgres", "psql", "-U", "appsec", "-d", "appsec", "-c",
             f"UPDATE users SET role = 'ADMIN' WHERE username = '{admin['username']}'")
     expect("admin area as ADMIN", call("GET", "/api/v1/admin", session["token"])[0], 200)
     expect("user list as ADMIN", call("GET", "/api/v1/admin/users", session["token"])[0], 200)
+    expect("audit events as ADMIN", call("GET", AUDIT, session["token"])[0], 200)
 
 
-def check_logout(token):
-    expect("logout", call("POST", "/api/v1/auth/logout", token)[0], 204)
-    expect("access token after logout", me(token), 401)
+def refresh(session):
+    return call("POST", "/api/v1/auth/refresh", body={"refreshToken": session["refreshToken"]})[0]
+
+
+def check_logout():
+    reset_counters()
+    _, session = new_user("carol")
+    expect("logout", call("POST", "/api/v1/auth/logout", session["token"])[0], 204)
+    expect("access token after logout", me(session["token"]), 401)
+    expect("refresh token after logout", refresh(session), 401)
+
+
+def check_password_change():
+    user, session = new_user("dave")
+    new = secrets.token_urlsafe(16)
+    body = {"currentPassword": user["password"], "newPassword": new, "confirmPassword": new}
+    expect("password change", call("PATCH", "/api/v1/users/me/password", session["token"], body)[0], 204)
+    expect("refresh token after password change", refresh(session), 401)
+
+
+def check_metrics():
+    expect("scrape without credentials", call("GET", "/actuator/prometheus")[0], 401)
+    health = None
+    for _ in range(40):
+        targets = call("GET", "/api/v1/targets", base=PROMETHEUS)[2]["data"]["activeTargets"]
+        health = targets[0]["health"] if targets else None
+        if health in ("up", "down"):
+            break
+        time.sleep(1)
+    expect("Prometheus target", health, "up")
 
 
 def check_rate_limit():
@@ -128,13 +161,26 @@ def check_rate_limit():
     expect("six login attempts", logins, [401] * 5 + [429])
 
 
+def check_redis_outage():
+    compose("stop", "redis")
+    try:
+        start = time.monotonic()
+        expect("ping while Redis is down", call("GET", "/api/v1/ping")[0], 200)
+        expect("answered in under 5 s", time.monotonic() - start < 5, True)
+    finally:
+        compose("start", "redis")
+
+
 def main():
     reset_counters()
     token = check_register_and_login()
     check_invalid_jwt(token)
     check_roles(token)
-    check_logout(token)
+    check_logout()
+    check_password_change()
+    check_metrics()
     check_rate_limit()
+    check_redis_outage()
     print(f"\n{failures} failed" if failures else "\nAll checks passed")
     return 1 if failures else 0
 

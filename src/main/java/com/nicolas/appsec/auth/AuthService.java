@@ -22,6 +22,7 @@ public class AuthService implements UserDetailsService {
     private final RefreshTokenService refreshTokenService;
     private final AuditEventService auditService;
     private final OAuth2LoginCodeService loginCodeService;
+    private final BreachedPasswordService breachedPasswordService;
 
     public AuthService(
             UserRepository userRepository,
@@ -30,7 +31,8 @@ public class AuthService implements UserDetailsService {
             LoginAttemptService loginAttemptService,
             RefreshTokenService refreshTokenService,
             AuditEventService auditService,
-            OAuth2LoginCodeService loginCodeService
+            OAuth2LoginCodeService loginCodeService,
+            BreachedPasswordService breachedPasswordService
     ) {
         this.userRepository      = userRepository;
         this.passwordEncoder     = passwordEncoder;
@@ -39,6 +41,7 @@ public class AuthService implements UserDetailsService {
         this.refreshTokenService = refreshTokenService;
         this.auditService        = auditService;
         this.loginCodeService    = loginCodeService;
+        this.breachedPasswordService = breachedPasswordService;
     }
 
     @Override
@@ -51,6 +54,8 @@ public class AuthService implements UserDetailsService {
         if (userRepository.existsByUsername(request.username())) {
             throw new UsernameAlreadyExistsException(request.username());
         }
+        breachedPasswordService.rejectIfBreached(request.password());
+
         User user = new User(request.username(), passwordEncoder.encode(request.password()), Role.USER);
         userRepository.save(user);
 

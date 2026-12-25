@@ -31,7 +31,7 @@ Register a user, then use the token on protected endpoints:
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/register \
   -H 'Content-Type: application/json' \
-  -d '{"username":"alice","password":"password1"}' | jq -r .token)
+  -d '{"username":"alice","password":"choose-a-long-passphrase"}' | jq -r .token)
 
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/users/me
 ```
@@ -76,6 +76,7 @@ Frontend → POST /api/v1/auth/oauth2/exchange
 | Unauthenticated access to protected data | Spoofing | JWT RS256 + `authenticated()` authorization | `SecurityConfig`, `JwtAuthenticationFilter` |
 | Privilege escalation (USER acting as ADMIN) | Elevation | `hasRole("ADMIN")` checked on every request against the role stored in the database | `SecurityConfig`, `AdminController` |
 | Brute-force login | Spoofing | 5 req/min per IP on login and on register; account locked for 15 min after 10 failures | `RateLimitFilter`, `LoginAttemptService` |
+| Reused, already leaked passwords | Spoofing | Registration and password change reject passwords found in public breaches | `BreachedPasswordService` |
 | Stolen refresh token | Spoofing | Logout and password change revoke every refresh token of the user | `RefreshTokenService` |
 | Tokens leaked through URLs | Information Disclosure | The OAuth2 redirect carries a one-time code, never a token | `OAuth2LoginCodeService` |
 | Users reading the activity of others | Information Disclosure | Audit events and metrics are not available to the USER role | `SecurityConfig` |
@@ -259,6 +260,7 @@ open target/site/jacoco/index.html    # macOS/Linux
 | `APP_JWT_PRIVATE_KEY` | none, required | PKCS8 RSA-2048 private key (Base64 DER) |
 | `APP_JWT_PUBLIC_KEY` | none, required | X509 RSA-2048 public key (Base64 DER) |
 | `METRICS_PASSWORD` | empty | Password of the `prometheus` account. Empty keeps `/actuator/prometheus` closed |
+| `BREACH_CHECK_ENABLED` | `true` | Check new passwords against Have I Been Pwned. Only the first 5 characters of the SHA-1 hash are sent |
 | `app.jwt.expiration-ms` | `900000` | Access token lifetime in ms (15 min) |
 | `app.cors.allowed-origins` | `http://localhost:3000`, `5173`-`5175` | Comma-separated allowed CORS origins |
 | `app.trusted-proxies` | `127.0.0.1,::1` | IPs allowed to set `X-Forwarded-For` |

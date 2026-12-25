@@ -76,6 +76,18 @@ public class AuthController {
         return authService.refresh(request.refreshToken());
     }
 
+    @PostMapping("/oauth2/exchange")
+    @SecurityRequirements
+    @Operation(summary = "Finish an OAuth2 login",
+            description = "Exchanges the one-time code from the OAuth2 redirect for an access token and refresh token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Session created"),
+            @ApiResponse(responseCode = "401", description = "Code is invalid, expired or already used")
+    })
+    public AuthResponse exchangeOAuth2Code(@Valid @RequestBody OAuth2ExchangeRequest request) {
+        return authService.loginWithOAuth2Code(request.code());
+    }
+
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Logout — invalidate access token",

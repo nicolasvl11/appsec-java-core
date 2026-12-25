@@ -21,6 +21,7 @@ public class AuthService implements UserDetailsService {
     private final LoginAttemptService loginAttemptService;
     private final RefreshTokenService refreshTokenService;
     private final AuditEventService auditService;
+    private final OAuth2LoginCodeService loginCodeService;
 
     public AuthService(
             UserRepository userRepository,
@@ -28,7 +29,8 @@ public class AuthService implements UserDetailsService {
             JwtService jwtService,
             LoginAttemptService loginAttemptService,
             RefreshTokenService refreshTokenService,
-            AuditEventService auditService
+            AuditEventService auditService,
+            OAuth2LoginCodeService loginCodeService
     ) {
         this.userRepository      = userRepository;
         this.passwordEncoder     = passwordEncoder;
@@ -36,6 +38,7 @@ public class AuthService implements UserDetailsService {
         this.loginAttemptService = loginAttemptService;
         this.refreshTokenService = refreshTokenService;
         this.auditService        = auditService;
+        this.loginCodeService    = loginCodeService;
     }
 
     @Override
@@ -86,6 +89,23 @@ public class AuthService implements UserDetailsService {
         user.recordLogin();
         userRepository.save(user);
         auditService.recordSecurityEvent(request.username(), "login_success", "/api/v1/auth/login", Map.of());
+
+        String access  = jwtService.generateToken(user.getUsername(), user.getRole().name());
+        String refresh = refreshTokenService.generate(user.getUsername());
+        return new AuthResponse(access, refresh, user.getUsername(), user.getRole().name());
+    }
+
+    @Transactional
+    public AuthResponse loginWithOAuth2Code(String code) {
+        User user = userRepository.findByUsername(loginCodeService.redeem(code))
+                .orElseThrow(() -> new BadCredentialsException("User not found"));
+        if (!user.isEnabled()) {
+            throw new DisabledException("Account is disabled");
+        }
+
+        user.recordLogin();
+        auditService.recordSecurityEvent(user.getUsername(), "login_success", "/api/v1/auth/oauth2/exchange",
+                Map.of("provider", user.getProvider()));
 
         String access  = jwtService.generateToken(user.getUsername(), user.getRole().name());
         String refresh = refreshTokenService.generate(user.getUsername());

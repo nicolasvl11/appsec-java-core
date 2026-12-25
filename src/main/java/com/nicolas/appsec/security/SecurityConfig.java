@@ -6,6 +6,7 @@ import com.nicolas.appsec.audit.AuditLoggingFilter;
 import com.nicolas.appsec.auth.JwtAuthenticationFilter;
 import com.nicolas.appsec.auth.JwtBlacklistService;
 import com.nicolas.appsec.auth.JwtService;
+import com.nicolas.appsec.auth.OAuth2LoginCodeService;
 import com.nicolas.appsec.auth.OAuth2LoginSuccessHandler;
 import com.nicolas.appsec.auth.UserService;
 import com.nicolas.appsec.observability.SecurityMetrics;
@@ -82,10 +83,10 @@ public class SecurityConfig {
     @Bean
     OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler(
             @Lazy UserService userService,
-            JwtService jwtService,
+            @Lazy OAuth2LoginCodeService codeService,
             @Value("${app.oauth2.redirect-uri:http://localhost:3000/oauth2/redirect}") String redirectUri
     ) {
-        return new OAuth2LoginSuccessHandler(userService, jwtService, redirectUri);
+        return new OAuth2LoginSuccessHandler(userService, codeService, redirectUri);
     }
 
     @Bean

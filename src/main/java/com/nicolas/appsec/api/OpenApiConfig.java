@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Configuration;
                 title = "AppSec Java Core API",
                 version = "1.0",
                 description = "Enterprise security reference: JWT/OAuth2 auth, rate limiting, audit logging, Kubernetes-ready.",
-                contact = @Contact(name = "Nicolas Velasquez", email = "nicolas.velasquez1233@gmail.com")
+                contact = @Contact(name = "Nicolas Velasquez", url = "https://github.com/nicolasvl11")
         ),
         security = @SecurityRequirement(name = "bearerAuth"),
         servers = @Server(url = "/", description = "Current host")

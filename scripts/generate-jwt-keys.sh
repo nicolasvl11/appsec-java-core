@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Generates a password for the Prometheus account and an RSA-2048 key pair for JWT RS256 signing and prints the
-# Base64-encoded DER values ready to paste into APP_JWT_PRIVATE_KEY / APP_JWT_PUBLIC_KEY.
+# Prints the secrets for a development .env: an RSA-2048 key pair for JWT RS256 signing (Base64 DER),
+# the password of the Prometheus account and the key that encrypts TOTP secrets.
 set -euo pipefail
 
 TMP=$(mktemp -d)
@@ -18,3 +18,4 @@ echo ""
 echo "APP_JWT_PRIVATE_KEY=$PRIVATE"
 echo "APP_JWT_PUBLIC_KEY=$PUBLIC"
 echo "METRICS_PASSWORD=$(openssl rand -hex 24)"
+echo "TOTP_ENCRYPTION_KEY=$(openssl rand -base64 32)"

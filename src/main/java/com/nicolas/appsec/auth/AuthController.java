@@ -76,6 +76,20 @@ public class AuthController {
         return authService.refresh(request.refreshToken());
     }
 
+    @PostMapping("/2fa/verify")
+    @SecurityRequirements
+    @Operation(summary = "Finish a login with two-factor authentication",
+            description = "Exchanges the twoFactorToken from /login and a code from the authenticator app, "
+                    + "or a recovery code, for an access token and refresh token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Session created"),
+            @ApiResponse(responseCode = "401", description = "Wrong code, or the login expired"),
+            @ApiResponse(responseCode = "423", description = "Too many wrong codes")
+    })
+    public AuthResponse verifyTwoFactor(@Valid @RequestBody TwoFactorLoginRequest request) {
+        return authService.loginWithTwoFactor(request.twoFactorToken(), request.code());
+    }
+
     @PostMapping("/oauth2/exchange")
     @SecurityRequirements
     @Operation(summary = "Finish an OAuth2 login",

@@ -23,6 +23,7 @@ public class AuthService implements UserDetailsService {
     private final AuditEventService auditService;
     private final OAuth2LoginCodeService loginCodeService;
     private final BreachedPasswordService breachedPasswordService;
+    private final TwoFactorService twoFactorService;
 
     public AuthService(
             UserRepository userRepository,
@@ -32,7 +33,8 @@ public class AuthService implements UserDetailsService {
             RefreshTokenService refreshTokenService,
             AuditEventService auditService,
             OAuth2LoginCodeService loginCodeService,
-            BreachedPasswordService breachedPasswordService
+            BreachedPasswordService breachedPasswordService,
+            TwoFactorService twoFactorService
     ) {
         this.userRepository      = userRepository;
         this.passwordEncoder     = passwordEncoder;
@@ -42,6 +44,7 @@ public class AuthService implements UserDetailsService {
         this.auditService        = auditService;
         this.loginCodeService    = loginCodeService;
         this.breachedPasswordService = breachedPasswordService;
+        this.twoFactorService    = twoFactorService;
     }
 
     @Override
@@ -91,6 +94,10 @@ public class AuthService implements UserDetailsService {
         }
 
         loginAttemptService.reset(request.username());
+
+        if (user.isTotpEnabled()) {
+            return AuthResponse.twoFactorRequired(twoFactorService.startLogin(user.getUsername()));
+        }
         user.recordLogin();
         userRepository.save(user);
         auditService.recordSecurityEvent(request.username(), "login_success", "/api/v1/auth/login", Map.of());
@@ -98,6 +105,26 @@ public class AuthService implements UserDetailsService {
         String access  = jwtService.generateToken(user.getUsername(), user.getRole().name());
         String refresh = refreshTokenService.generate(user.getUsername());
         return new AuthResponse(access, refresh, user.getUsername(), user.getRole().name());
+    }
+
+    /** Second step of a login with two-factor authentication. */
+    public AuthResponse loginWithTwoFactor(String twoFactorToken, String code) {
+        String username = twoFactorService.finishLogin(twoFactorToken, code);
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new BadCredentialsException("User not found"));
+        // The account may have been disabled between the two steps.
+        if (!user.isEnabled()) {
+            throw new DisabledException("Account is disabled");
+        }
+
+        user.recordLogin();
+        userRepository.save(user);
+        auditService.recordSecurityEvent(username, "login_success", "/api/v1/auth/2fa/verify",
+                Map.of("two_factor", true));
+
+        String access  = jwtService.generateToken(username, user.getRole().name());
+        String refresh = refreshTokenService.generate(username);
+        return new AuthResponse(access, refresh, username, user.getRole().name());
     }
 
     @Transactional

@@ -36,6 +36,7 @@ class AuthServiceTest {
     @Mock AuditEventService auditService;
     @Mock OAuth2LoginCodeService loginCodeService;
     @Mock BreachedPasswordService breachedPasswordService;
+    @Mock TwoFactorService twoFactorService;
     @InjectMocks AuthService authService;
 
     @BeforeEach
@@ -85,6 +86,14 @@ class AuthServiceTest {
                 .isInstanceOf(ResponseStatusException.class);
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_never_asks_for_a_second_factor() {
+        when(passwordEncoder.encode("pass123")).thenReturn("hashed");
+
+        assertThat(authService.register(new RegisterRequest("alice", "pass123")).twoFactorToken()).isNull();
+        verifyNoInteractions(twoFactorService);
     }
 
     // ── login ─────────────────────────────────────────────────────────────────

@@ -26,6 +26,10 @@ export const authService = {
     return apiClient.post('/api/v1/auth/register', { username, password });
   },
 
+  verifyTwoFactor(twoFactorToken, code) {
+    return apiClient.post('/api/v1/auth/2fa/verify', { twoFactorToken, code });
+  },
+
   exchangeOAuth2Code(code) {
     return apiClient.post('/api/v1/auth/oauth2/exchange', { code });
   },

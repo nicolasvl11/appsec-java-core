@@ -45,6 +45,13 @@ public class User implements UserDetails {
     @Column(nullable = true)
     private Instant lastLogin;
 
+    /** Encrypted by TotpSecretCipher. */
+    @Column(name = "totp_secret", nullable = true, length = 255)
+    private String totpSecret;
+
+    @Column(name = "totp_enabled", nullable = false)
+    private boolean totpEnabled = false;
+
     protected User() {}
 
     public User(String username, String password, Role role) {
@@ -80,6 +87,22 @@ public class User implements UserDetails {
     public String getProviderUserId() { return providerUserId; }
     public Instant getLastLogin() { return lastLogin; }
     public boolean isOAuth2User() { return provider != null; }
+
+    public String getTotpSecret() { return totpSecret; }
+    public boolean isTotpEnabled() { return totpEnabled; }
+
+    public void startTotpSetup(String encryptedSecret) {
+        this.totpSecret = encryptedSecret;
+    }
+
+    public void enableTotp() {
+        this.totpEnabled = true;
+    }
+
+    public void disableTotp() {
+        this.totpEnabled = false;
+        this.totpSecret = null;
+    }
 
     public void updatePassword(String encodedPassword) {
         this.password = encodedPassword;

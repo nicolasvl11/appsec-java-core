@@ -206,7 +206,7 @@ export default function ProfilePage() {
 
                 {pwSuccess && (
                   <div className="mb-4 px-4 py-3 rounded-lg text-sm font-medium" style={{ backgroundColor: 'rgba(16,185,129,0.08)', color: '#059669', border: '1px solid rgba(16,185,129,0.2)' }}>
-                    Password updated successfully.
+                    Password updated successfully. You will be asked to log in again shortly.
                   </div>
                 )}
                 {pwError && (

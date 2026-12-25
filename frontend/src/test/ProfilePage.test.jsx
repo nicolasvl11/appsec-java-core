@@ -48,6 +48,8 @@ function renderProfile() {
 describe('ProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The list of sessions is requested after the profile.
+    apiClient.get.mockResolvedValue({ data: [] });
     localStorage.clear();
   });
 

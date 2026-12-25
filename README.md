@@ -80,6 +80,7 @@ Frontend → POST /api/v1/auth/oauth2/exchange
 | Stolen password | Spoofing | Optional second factor (TOTP) with single-use codes, 5 attempts per user every 15 min and recovery codes | `TwoFactorService`, `Totp` |
 | Leaked TOTP secrets | Information Disclosure | Encrypted with AES-256-GCM, with a key kept outside the database | `TotpSecretCipher` |
 | Stolen refresh token | Spoofing | Logout and password change revoke every refresh token of the user | `RefreshTokenService` |
+| Unnoticed session on another device | Spoofing | Users can list and close their own sessions | `SessionController`, `RefreshTokenService` |
 | Tokens leaked through URLs | Information Disclosure | The OAuth2 redirect carries a one-time code, never a token | `OAuth2LoginCodeService` |
 | Users reading the activity of others | Information Disclosure | Audit events and metrics are not available to the USER role | `SecurityConfig` |
 | API abuse / DoS via legitimate endpoints | Denial of Service | Rate limiter: 30 req/min on `/ping`, 120 req/min on the audit endpoint | `RateLimitFilter` |
@@ -162,6 +163,11 @@ Multi-stage Dockerfile: Maven + JDK 21 builds the fat JAR, then copies it into a
 |--------|------|-------------|
 | GET | `/api/v1/users/me` | Return own profile (id, username, role, email, provider) |
 | PATCH | `/api/v1/users/me/password` | Change password (local accounts only) |
+| POST | `/api/v1/users/me/2fa/setup` | Create a TOTP secret (needs the password) |
+| POST | `/api/v1/users/me/2fa/confirm` | Enable two-factor login and get the recovery codes |
+| POST | `/api/v1/users/me/2fa/disable` | Disable it (needs the password and a code) |
+| GET | `/api/v1/users/me/sessions` | List own active sessions with device, IP and last use |
+| DELETE | `/api/v1/users/me/sessions/{id}` | Close one of the own sessions |
 
 ### OAuth2 (JWT required)
 
@@ -281,7 +287,7 @@ open target/site/jacoco/index.html    # macOS/Linux
 
 - **Java 21**, Spring Boot 3.5, Spring Security 6
 - **Spring Security OAuth2 Client** — Google OIDC + GitHub OAuth2
-- **PostgreSQL 16** + Flyway (schema migrations, V1-V7)
+- **PostgreSQL 16** + Flyway (schema migrations, V1-V8)
 - **Redis 7** — distributed rate limiting, JWT blacklist, account lockout, OAuth2 codes
 - **jjwt 0.12** — JWT RS256 signing/validation
 - **springdoc-openapi 2.8** — OpenAPI 3.0 spec + Swagger UI

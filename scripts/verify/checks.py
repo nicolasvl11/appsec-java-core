@@ -168,6 +168,22 @@ def check_two_factor():
     expect("same code again", call("POST", "/api/v1/auth/2fa/verify", body=body)[0], 401)
 
 
+def check_sessions():
+    reset_counters()
+    user, first = new_user("frank")
+    _, _, second = call("POST", "/api/v1/auth/login", body=user)
+    path = "/api/v1/users/me/sessions"
+    status, _, sessions = call("GET", path, first["token"])
+    expect("session list", (status, len(sessions)), (200, 2))
+    # Most recent first, so this is the second login.
+    other = f"{path}/{sessions[0]['id']}"
+    _, stranger = new_user("grace")
+    expect("close the session of another user", call("DELETE", other, stranger["token"])[0], 404)
+    expect("close own session", call("DELETE", other, first["token"])[0], 204)
+    expect("refresh token of the closed session", refresh(second), 401)
+    expect("refresh token of the other session", refresh(first), 200)
+
+
 def check_metrics():
     expect("scrape without credentials", call("GET", "/actuator/prometheus")[0], 401)
     # Prometheus scrapes every 15 s, and its first attempt can happen before the API has started.
@@ -211,6 +227,7 @@ def main():
     check_logout()
     check_password_change()
     check_two_factor()
+    check_sessions()
     check_metrics()
     check_rate_limit()
     check_redis_outage()

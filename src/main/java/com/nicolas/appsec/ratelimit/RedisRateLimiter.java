@@ -1,5 +1,8 @@
 package com.nicolas.appsec.ratelimit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 
@@ -15,6 +18,8 @@ import java.util.List;
  * Activated via {@code app.ratelimit.type=redis}.
  */
 public class RedisRateLimiter implements RateLimiter {
+
+    private static final Logger log = LoggerFactory.getLogger(RedisRateLimiter.class);
 
     private static final String LUA = """
             local key    = KEYS[1]
@@ -50,15 +55,20 @@ public class RedisRateLimiter implements RateLimiter {
     public Decision allow(String key, int limit, int windowSeconds) {
         long now = Instant.now(clock).getEpochSecond();
 
-        List<Object> result = redis.execute(SCRIPT,
-                List.of("rl:" + key),
-                String.valueOf(limit),
-                String.valueOf(windowSeconds),
-                String.valueOf(now));
+        List<Object> result;
+        try {
+            result = redis.execute(SCRIPT,
+                    List.of("rl:" + key),
+                    String.valueOf(limit),
+                    String.valueOf(windowSeconds),
+                    String.valueOf(now));
+        } catch (DataAccessException e) {
+            log.warn("Redis unavailable: request allowed without rate limiting ({})", e.getClass().getSimpleName());
+            return failOpen(limit, now, windowSeconds);
+        }
 
         if (result == null || result.size() < 4) {
-            // Fail open: keep service available even if Redis is unreachable.
-            return new Decision(true, 0, limit, limit, now + windowSeconds);
+            return failOpen(limit, now, windowSeconds);
         }
 
         boolean allowed  = toLong(result.get(0)) == 1L;
@@ -67,6 +77,11 @@ public class RedisRateLimiter implements RateLimiter {
         long retryAfter  = toLong(result.get(3));
 
         return new Decision(allowed, retryAfter, limit, remaining, resetEpoch);
+    }
+
+    /** Keeps the service available when Redis cannot answer. */
+    private static Decision failOpen(int limit, long now, int windowSeconds) {
+        return new Decision(true, 0, limit, limit, now + windowSeconds);
     }
 
     private static long toLong(Object o) {

@@ -4,7 +4,33 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  end-to-end:
+    name: End-to-end checks in Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and start the stack
+        run: bash scripts/verify/run.sh up
+
+      - name: Run security checks
+        run: bash scripts/verify/run.sh checks
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: end-to-end-logs
+          path: target/verify/
+          retention-days: 7
+
   test:
     name: Test & Coverage
     runs-on: ubuntu-latest

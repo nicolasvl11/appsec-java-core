@@ -1,0 +1,13 @@
+# Exceptions to the CRITICAL gate in docker.yml.
+# The fixes exist only in Spring Framework 7 (Spring Boot 4). Each entry covers a feature this
+# API does not use, and expires so that it has to be reviewed again.
+vulnerabilities:
+  - id: CVE-2026-47884
+    expired_at: 2027-03-31
+    statement: Needs XsltView. The API returns JSON only and renders no views.
+  - id: CVE-2026-47890
+    expired_at: 2027-03-31
+    statement: Needs Server-Sent Events with view fragments. The API has neither.
+  - id: CVE-2026-59313
+    expired_at: 2027-03-31
+    statement: Needs Server-Sent Events in functional endpoints. The API sends no SSE.

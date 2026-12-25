@@ -7,7 +7,7 @@ contactPoints:
       - uid: webhook-receiver
         type: webhook
         settings:
-          url: ${GRAFANA_WEBHOOK_URL:-http://localhost:9999/webhook}
+          url: ${GRAFANA_WEBHOOK_URL}
           httpMethod: POST
           maxAlerts: 10
         disableResolveMessage: false
@@ -18,6 +18,6 @@ contactPoints:
       - uid: email-receiver
         type: email
         settings:
-          addresses: ${GRAFANA_ALERT_EMAIL:-ops@example.com}
+          addresses: ${GRAFANA_ALERT_EMAIL}
           singleEmail: false
         disableResolveMessage: false

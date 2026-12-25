@@ -12,8 +12,8 @@ A useful report includes the affected endpoint or file, the steps to reproduce t
 
 The API registers and authenticates users, applies USER and ADMIN roles, and records security events. It is a portfolio project and has no real customers.
 
-- **Covered:** the Java API and its use of PostgreSQL and Redis.
-- **Not covered:** the frontend in depth, the CI pipeline, the Kubernetes manifests, and the Google and GitHub login services.
+- **Covered:** the Java API, its use of PostgreSQL and Redis, and the image scan before publishing.
+- **Not covered:** the frontend in depth, the rest of the CI pipeline, the Kubernetes manifests, and the Google and GitHub login services.
 
 ## Assets
 
@@ -42,6 +42,10 @@ A trust boundary is a point where data arrives from somewhere the API does not c
 | Someone forges or edits a JWT | Every token's RSA signature and expiry are verified | `JwtServiceTest`, `scripts/verify/checks.py` |
 | Password guessing | 5 login requests per minute per IP, and a 15-minute lock after 10 failures on one account | `LoginAttemptServiceTest`, `scripts/verify/checks.py` |
 | Bypassing the rate limit with a fake IP | `X-Forwarded-For` is accepted only from trusted proxies | `RateLimitFilterIntegrationTest` |
+| A stolen refresh token keeps working | Logout and password change revoke every refresh token of the user | `SessionRevocationIntegrationTest`, `scripts/verify/checks.py` |
+| Tokens leak through browser history or logs | The OAuth2 redirect carries a one-time code that expires in 60 seconds | `OAuth2LoginCodeIntegrationTest`, `OAuth2LoginSuccessHandlerTest` |
+| A user reads the activity or IP address of others | Audit events require the ADMIN role | `AuditEventControllerTest`, `scripts/verify/checks.py` |
+| A vulnerable image is published | The image is scanned first, and a fixable CRITICAL vulnerability stops the job | `.github/workflows/docker.yml` |
 | Password cracking after a database leak | Passwords are stored as BCrypt hashes, which are slow to test | `SecurityConfig`, `AuthService` |
 | Refresh token theft from the database | Only a SHA-256 hash of each random token is stored | `RefreshTokenServiceTest` |
 | A user denies having done something | Requests and security events are recorded with the user and the time | `AuditLoggingIntegrationTest` |
@@ -56,9 +60,9 @@ The access token lasts 15 minutes and the refresh token 7 days. A stolen access 
 
 The JWT contains a role, but the API does not use it to authorize requests. It loads the user from the database each time. An administrator who loses the role therefore loses access on the next request, without waiting for the token to expire. The cost is one extra database query per authenticated request.
 
-### Account lockout stays open if Redis fails
+### Protections that use Redis stay open if it fails
 
-Failed logins are counted in Redis. If Redis is down, users can still log in, but the lock stops working. This favours availability over protection. For a bank, the opposite choice could be the right one.
+Rate limiting, account lockout and the list of logged-out access tokens use Redis. If Redis is down, users can still log in and work, but those protections stop. OAuth2 login is the exception: it stops working, because its one-time codes are stored there. This favours availability over protection. For a bank, the opposite choice could be the right one.
 
 ## Known limitations
 
@@ -67,4 +71,6 @@ Failed logins are counted in Redis. If Redis is down, users can still log in, bu
 - **There is no second login factor.** A stolen password is enough to log in.
 - **The API does not provide HTTPS itself.** It needs a proxy or load balancer in front of it.
 
-Weaknesses that are still being fixed are not described here. They will be documented once the fix is merged.
+- **Access tokens outlive a password change.** An access token issued before the change works until it expires, at most 15 minutes later.
+- **OAuth2 codes are not tied to the browser that started the login.** An attacker could send someone a link with the attacker's own code and log them into the attacker's account.
+- **Three CRITICAL advisories are accepted for now.** They affect Spring features this API does not use, and the fix requires Spring Boot 4. They are listed with an expiry date in `.trivyignore.yaml`.

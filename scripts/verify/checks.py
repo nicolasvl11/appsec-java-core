@@ -140,11 +140,13 @@ def check_password_change():
 
 def check_metrics():
     expect("scrape without credentials", call("GET", "/actuator/prometheus")[0], 401)
+    # Prometheus scrapes every 15 s, and its first attempt can happen before the API has started.
+    # "down" is only a failure if it lasts for more than two scrapes.
     health = None
     for _ in range(40):
         targets = call("GET", "/api/v1/targets", base=PROMETHEUS)[2]["data"]["activeTargets"]
         health = targets[0]["health"] if targets else None
-        if health in ("up", "down"):
+        if health == "up":
             break
         time.sleep(1)
     expect("Prometheus target", health, "up")

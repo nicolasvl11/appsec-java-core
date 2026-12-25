@@ -97,6 +97,9 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_UNIFIED_ALERTING_ENABLED: "true"
       GF_ALERTING_ENABLED: "false"
+      # Grafana does not support default values in its provisioning files, so they are set here.
+      GRAFANA_WEBHOOK_URL: ${GRAFANA_WEBHOOK_URL:-http://localhost:9999/webhook}
+      GRAFANA_ALERT_EMAIL: ${GRAFANA_ALERT_EMAIL:-ops@example.com}
     volumes:
       - grafana-storage:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning

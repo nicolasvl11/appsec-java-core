@@ -35,6 +35,8 @@ function GitHubIcon() {
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [twoFactorToken, setTwoFactorToken] = useState(null);
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
@@ -45,7 +47,14 @@ export default function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      const res = await authService.login(username, password);
+      const res = twoFactorToken
+        ? await authService.verifyTwoFactor(twoFactorToken, code.trim())
+        : await authService.login(username, password);
+      if (res.data.twoFactorToken) {
+        setTwoFactorToken(res.data.twoFactorToken);
+        setPassword('');
+        return;
+      }
       authService.saveToken(res.data.token);
       authService.saveRefreshToken(res.data.refreshToken);
       navigate('/dashboard');
@@ -55,11 +64,17 @@ export default function LoginPage() {
         const secs = err.response?.data?.retryAfterSeconds ?? 900;
         setError(`Account locked. Try again in ${Math.ceil(secs / 60)} minutes.`);
       } else {
-        setError('Invalid credentials');
+        setError(twoFactorToken ? 'Invalid code, or the login expired. You can start again.' : 'Invalid credentials');
       }
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function startAgain() {
+    setTwoFactorToken(null);
+    setCode('');
+    setError('');
   }
 
   return (
@@ -94,40 +109,61 @@ export default function LoginPage() {
             AppSec Java Core
           </h1>
           <p className="text-sm" style={{ color: 'var(--color-text-subtle)' }}>
-            Sign in to your account
+            {twoFactorToken ? 'Enter the code from your authenticator app' : 'Sign in to your account'}
           </p>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="username" className="block text-sm font-semibold mb-1.5" style={{ color: 'var(--color-text)' }}>
-              Username
-            </label>
-            <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              className="block w-full px-4 py-2.5 rounded-lg text-sm border-2 transition-all duration-200 focus:outline-none"
-              style={{ backgroundColor: 'var(--color-bg)', color: 'var(--color-text)', borderColor: 'var(--color-border)' }}
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-sm font-semibold mb-1.5" style={{ color: 'var(--color-text)' }}>
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="block w-full px-4 py-2.5 rounded-lg text-sm border-2 transition-all duration-200 focus:outline-none"
-              style={{ backgroundColor: 'var(--color-bg)', color: 'var(--color-text)', borderColor: 'var(--color-border)' }}
-            />
-          </div>
+          {twoFactorToken ? (
+            <div>
+              <label htmlFor="code" className="block text-sm font-semibold mb-1.5" style={{ color: 'var(--color-text)' }}>
+                Authenticator or recovery code
+              </label>
+              <input
+                id="code"
+                type="text"
+                autoComplete="one-time-code"
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+                className="block w-full px-4 py-2.5 rounded-lg text-sm border-2 transition-all duration-200 focus:outline-none"
+                style={{ backgroundColor: 'var(--color-bg)', color: 'var(--color-text)', borderColor: 'var(--color-border)' }}
+              />
+            </div>
+          ) : (
+            <>
+              <div>
+                <label htmlFor="username" className="block text-sm font-semibold mb-1.5" style={{ color: 'var(--color-text)' }}>
+                  Username
+                </label>
+                <input
+                  id="username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  className="block w-full px-4 py-2.5 rounded-lg text-sm border-2 transition-all duration-200 focus:outline-none"
+                  style={{ backgroundColor: 'var(--color-bg)', color: 'var(--color-text)', borderColor: 'var(--color-border)' }}
+                />
+              </div>
+              <div>
+                <label htmlFor="password" className="block text-sm font-semibold mb-1.5" style={{ color: 'var(--color-text)' }}>
+                  Password
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="block w-full px-4 py-2.5 rounded-lg text-sm border-2 transition-all duration-200 focus:outline-none"
+                  style={{ backgroundColor: 'var(--color-bg)', color: 'var(--color-text)', borderColor: 'var(--color-border)' }}
+                />
+              </div>
+            </>
+          )}
 
           {error && (
             <p className="text-sm font-medium px-3 py-2.5 rounded-lg" style={{ backgroundColor: '#fee2e2', color: '#991b1b' }}>
@@ -146,6 +182,11 @@ export default function LoginPage() {
               {submitting ? 'Signing in…' : 'Sign In'}
             </span>
           </button>
+          {twoFactorToken && (
+            <button type="button" onClick={startAgain} className="w-full text-sm font-medium hover:underline cursor-pointer" style={{ color: 'var(--color-text-subtle)' }}>
+              Start again
+            </button>
+          )}
         </form>
 
         {/* Divider */}

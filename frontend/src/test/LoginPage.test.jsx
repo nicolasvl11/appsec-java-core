@@ -68,6 +68,25 @@ describe('LoginPage', () => {
     expect(authService.getRefreshToken()).toBe('rt');
   });
 
+  it('asks for a second factor before saving any token', async () => {
+    apiClient.post
+      .mockResolvedValueOnce({ data: { twoFactorToken: 'ticket' } })
+      .mockResolvedValueOnce({ data: { token: 'tok', refreshToken: 'rt' } });
+
+    renderLoginPage();
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'alice' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+    fireEvent.change(await screen.findByLabelText(/recovery code/i), { target: { value: '123456' } });
+    expect(authService.getToken()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+
+    await waitFor(() => expect(screen.getByText('Dashboard')).toBeInTheDocument());
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/v1/auth/2fa/verify', { twoFactorToken: 'ticket', code: '123456' });
+    expect(authService.getToken()).toBe('tok');
+  });
+
   it('shows error on bad credentials', async () => {
     const err = { response: { status: 401 } };
     apiClient.post.mockRejectedValueOnce(err);

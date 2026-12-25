@@ -3,7 +3,8 @@ package com.nicolas.appsec.auth;
 import java.time.Instant;
 
 public record UserProfileResponse(Long id, String username, String role, Instant createdAt,
-                                   String email, String provider, Instant lastLogin) {
+                                   String email, String provider, Instant lastLogin,
+                                   boolean twoFactorEnabled) {
 
     public static UserProfileResponse from(User user) {
         return new UserProfileResponse(
@@ -13,7 +14,8 @@ public record UserProfileResponse(Long id, String username, String role, Instant
                 user.getCreatedAt(),
                 user.getEmail(),
                 user.getProvider(),
-                user.getLastLogin()
+                user.getLastLogin(),
+                user.isTotpEnabled()
         );
     }
 }

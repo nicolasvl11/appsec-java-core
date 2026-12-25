@@ -21,7 +21,7 @@ dc() {
 
 # Development-only keys. The file is git-ignored and its content is never printed.
 ensure_keys() {
-  grep -q '^METRICS_PASSWORD=' "$ENV_FILE" 2> /dev/null && return
+  grep -q '^TOTP_ENCRYPTION_KEY=' "$ENV_FILE" 2> /dev/null && return
   (umask 077; bash scripts/generate-jwt-keys.sh > "$ENV_FILE.tmp")
   mv "$ENV_FILE.tmp" "$ENV_FILE"
   echo "Generated development JWT keys in $ENV_FILE"

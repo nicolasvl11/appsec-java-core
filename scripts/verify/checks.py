@@ -3,8 +3,10 @@
 Tokens and passwords are generated per run and never printed.
 """
 import base64
+import hmac
 import json
 import secrets
+import struct
 import subprocess
 import sys
 import time
@@ -138,6 +140,34 @@ def check_password_change():
     expect("refresh token after password change", refresh(session), 401)
 
 
+def totp(secret, offset=0):
+    """RFC 6238 code, written here so that the API is not checked against its own code."""
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+    step = int(time.time()) // 30 + offset
+    digest = hmac.new(key, struct.pack(">Q", step), "sha1").digest()
+    start = digest[-1] & 15
+    return f"{(struct.unpack('>I', digest[start:start + 4])[0] & 0x7fffffff) % 1000000:06d}"
+
+
+def check_two_factor():
+    reset_counters()
+    user, session = new_user("erin")
+    path = "/api/v1/users/me/2fa/"
+    status, _, setup = call("POST", path + "setup", session["token"], {"password": user["password"]})
+    expect("2FA setup", status, 200)
+    body = {"code": totp(setup["secret"])}
+    expect("2FA confirm", call("POST", path + "confirm", session["token"], body)[0], 200)
+    _, _, first = call("POST", "/api/v1/auth/login", body=user)
+    expect("password alone gives no tokens", sorted(first), ["twoFactorToken"])
+    expect("two-factor token as JWT", me(first["twoFactorToken"]), 401)
+    # The current code was spent by the setup, so the next one is used.
+    body = {"twoFactorToken": first["twoFactorToken"], "code": totp(setup["secret"], 1)}
+    status, _, session = call("POST", "/api/v1/auth/2fa/verify", body=body)
+    expect("login with second factor", status, 200)
+    expect("profile after second factor", me(session.get("token")), 200)
+    expect("same code again", call("POST", "/api/v1/auth/2fa/verify", body=body)[0], 401)
+
+
 def check_metrics():
     expect("scrape without credentials", call("GET", "/actuator/prometheus")[0], 401)
     # Prometheus scrapes every 15 s, and its first attempt can happen before the API has started.
@@ -180,6 +210,7 @@ def main():
     check_roles(token)
     check_logout()
     check_password_change()
+    check_two_factor()
     check_metrics()
     check_rate_limit()
     check_redis_outage()

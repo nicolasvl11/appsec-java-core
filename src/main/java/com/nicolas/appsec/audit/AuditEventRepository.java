@@ -10,11 +10,12 @@ public interface AuditEventRepository extends JpaRepository<AuditEvent, Long> {
 
     Page<AuditEvent> findAllByOrderByEventTimeDesc(Pageable pageable);
 
+    // The casts are needed because PostgreSQL cannot infer the type of a filter that is null.
     @Query("""
             SELECT e FROM AuditEvent e
-            WHERE (:actor  IS NULL OR LOWER(e.actor)  LIKE LOWER(CONCAT('%', :actor,  '%')))
-              AND (:action IS NULL OR LOWER(e.action) LIKE LOWER(CONCAT('%', :action, '%')))
-              AND (:target IS NULL OR LOWER(e.target) LIKE LOWER(CONCAT('%', :target, '%')))
+            WHERE (:actor  IS NULL OR LOWER(e.actor)  LIKE LOWER(CONCAT('%', CAST(:actor AS string), '%')))
+              AND (:action IS NULL OR LOWER(e.action) LIKE LOWER(CONCAT('%', CAST(:action AS string), '%')))
+              AND (:target IS NULL OR LOWER(e.target) LIKE LOWER(CONCAT('%', CAST(:target AS string), '%')))
             ORDER BY e.eventTime DESC
             """)
     Page<AuditEvent> findFiltered(

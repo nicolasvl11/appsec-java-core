@@ -34,7 +34,7 @@ class OAuth2LoginSuccessHandlerTest {
     }
 
     @Test
-    void redirects_to_frontend_with_jwt_token() throws Exception {
+    void never_puts_the_jwt_in_the_redirect_url() throws Exception {
         OAuth2User oauth2User = new DefaultOAuth2User(
                 List.of(),
                 Map.of("sub", "google-123", "email", "user@example.com", "name", "Test User"),
@@ -53,7 +53,8 @@ class OAuth2LoginSuccessHandlerTest {
         handler.onAuthenticationSuccess(request, response, auth);
 
         assertThat(response.getRedirectedUrl())
-                .isEqualTo("http://localhost:3000/oauth2/redirect?token=mock-jwt-token");
+                .startsWith("http://localhost:3000/oauth2/redirect?")
+                .doesNotContain("token=", "mock-jwt-token");
     }
 
     @Test

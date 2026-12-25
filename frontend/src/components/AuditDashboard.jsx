@@ -167,10 +167,7 @@ export default function AuditDashboard() {
   }
 
   function handleLogout() {
-    apiClient.post('/api/v1/auth/logout').finally(() => {
-      authService.logout();
-      navigate('/login');
-    });
+    authService.signOut().then(() => navigate('/login'));
   }
 
   return (

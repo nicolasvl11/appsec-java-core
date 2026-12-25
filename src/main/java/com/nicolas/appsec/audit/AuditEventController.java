@@ -30,7 +30,8 @@ public class AuditEventController {
             description = "Returns security audit events, newest first. Supports actor/action/target substring filters.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Page of audit events"),
-            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT")
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT"),
+            @ApiResponse(responseCode = "403", description = "Caller is not an ADMIN")
     })
     public PageResponse<AuditEvent> recent(
             @RequestParam(defaultValue = "0") @Min(0) int page,

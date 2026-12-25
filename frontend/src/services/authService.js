@@ -58,6 +58,12 @@ export const authService = {
     return this.getRole() === 'ADMIN';
   },
 
+  signOut() {
+    return apiClient.post('/api/v1/auth/logout')
+      .catch(() => {})
+      .finally(() => this.logout());
+  },
+
   logout() {
     localStorage.removeItem('jwt');
     localStorage.removeItem('refreshToken');

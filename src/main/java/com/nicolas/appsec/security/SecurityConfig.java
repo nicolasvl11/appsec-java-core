@@ -200,7 +200,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/v1/admin", "/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/users/**").authenticated()
-                        .requestMatchers("/api/v1/audit-events/**").authenticated()
+                        .requestMatchers("/api/v1/audit-events/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/oauth2/**").authenticated()
                         .anyRequest().authenticated()
                 )

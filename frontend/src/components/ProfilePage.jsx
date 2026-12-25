@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/apiClient';
+import { authService } from '../services/authService';
 
 function Spinner({ size = 14 }) {
   return (
@@ -95,17 +96,27 @@ export default function ProfilePage() {
     <div className="min-h-screen" style={{ backgroundColor: 'var(--color-bg)' }}>
       <div className="max-w-2xl mx-auto p-4 sm:p-8">
 
-        {/* Back nav */}
-        <button
-          onClick={() => navigate('/dashboard')}
-          className="flex items-center gap-2 text-sm font-medium mb-8 transition-opacity duration-200 hover:opacity-70"
-          style={{ color: 'var(--color-text-subtle)' }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M12 5l-7 7 7 7" />
-          </svg>
-          Back to Dashboard
-        </button>
+        <div className="flex items-center justify-between mb-8">
+          {authService.isAdmin() ? (
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="flex items-center gap-2 text-sm font-medium transition-opacity duration-200 hover:opacity-70"
+              style={{ color: 'var(--color-text-subtle)' }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 12H5M12 5l-7 7 7 7" />
+              </svg>
+              Back to Dashboard
+            </button>
+          ) : <span />}
+          <button
+            onClick={() => authService.signOut().then(() => navigate('/login'))}
+            className="text-sm font-semibold transition-opacity duration-200 hover:opacity-70"
+            style={{ color: 'var(--color-accent)' }}
+          >
+            Logout
+          </button>
+        </div>
 
         <h1 className="text-4xl font-bold mb-8" style={{ color: 'var(--color-primary)', fontFamily: "'Playfair Display', serif" }}>
           My Profile

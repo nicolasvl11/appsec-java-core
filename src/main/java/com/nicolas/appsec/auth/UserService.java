@@ -16,13 +16,15 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AuditEventService auditService;
     private final RefreshTokenService refreshTokenService;
+    private final BreachedPasswordService breachedPasswordService;
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditEventService auditService,
-                       RefreshTokenService refreshTokenService) {
+                       RefreshTokenService refreshTokenService, BreachedPasswordService breachedPasswordService) {
         this.userRepository  = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService    = auditService;
         this.refreshTokenService = refreshTokenService;
+        this.breachedPasswordService = breachedPasswordService;
     }
 
     public UserProfileResponse getProfile(String username) {
@@ -59,6 +61,8 @@ public class UserService {
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
             throw new BadCredentialsException("Current password is incorrect.");
         }
+
+        breachedPasswordService.rejectIfBreached(request.newPassword());
 
         user.updatePassword(passwordEncoder.encode(request.newPassword()));
         refreshTokenService.revokeAll(username);

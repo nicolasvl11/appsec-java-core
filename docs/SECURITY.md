@@ -41,6 +41,7 @@ A trust boundary is a point where data arrives from somewhere the API does not c
 | A user calls admin endpoints directly | `/api/v1/admin/**` requires the ADMIN role on the server | `AdminControllerTest`, `scripts/verify/checks.py` |
 | Someone forges or edits a JWT | Every token's RSA signature and expiry are verified | `JwtServiceTest`, `scripts/verify/checks.py` |
 | Password guessing | 5 login requests per minute per IP, and a 15-minute lock after 10 failures on one account | `LoginAttemptServiceTest`, `scripts/verify/checks.py` |
+| Logging in with a password leaked elsewhere | New passwords found in public breaches are rejected | `BreachedPasswordServiceTest` |
 | Bypassing the rate limit with a fake IP | `X-Forwarded-For` is accepted only from trusted proxies | `RateLimitFilterIntegrationTest` |
 | A stolen refresh token keeps working | Logout and password change revoke every refresh token of the user | `SessionRevocationIntegrationTest`, `scripts/verify/checks.py` |
 | Tokens leak through browser history or logs | The OAuth2 redirect carries a one-time code that expires in 60 seconds | `OAuth2LoginCodeIntegrationTest`, `OAuth2LoginSuccessHandlerTest` |
@@ -71,6 +72,7 @@ Rate limiting, account lockout and the list of logged-out access tokens use Redi
 - **There is no second login factor.** A stolen password is enough to log in.
 - **The API does not provide HTTPS itself.** It needs a proxy or load balancer in front of it.
 
+- **The breached password check can be skipped.** If Have I Been Pwned does not answer in 2 seconds, the password is accepted so that users can still register. Passwords set before the check existed are not reviewed.
 - **Access tokens outlive a password change.** An access token issued before the change works until it expires, at most 15 minutes later.
 - **OAuth2 codes are not tied to the browser that started the login.** An attacker could send someone a link with the attacker's own code and log them into the attacker's account.
 - **Three CRITICAL advisories are accepted for now.** They affect Spring features this API does not use, and the fix requires Spring Boot 4. They are listed with an expiry date in `.trivyignore.yaml`.

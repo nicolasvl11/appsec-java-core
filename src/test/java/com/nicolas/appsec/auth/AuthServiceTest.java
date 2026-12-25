@@ -8,6 +8,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -15,6 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Map;
 import java.util.Optional;
+
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -32,6 +35,7 @@ class AuthServiceTest {
     @Mock RefreshTokenService refreshTokenService;
     @Mock AuditEventService auditService;
     @Mock OAuth2LoginCodeService loginCodeService;
+    @Mock BreachedPasswordService breachedPasswordService;
     @InjectMocks AuthService authService;
 
     @BeforeEach
@@ -70,6 +74,17 @@ class AuthServiceTest {
 
         verify(userRepository, never()).save(any());
         verifyNoInteractions(auditService);
+    }
+
+    @Test
+    void register_rejects_a_breached_password() {
+        doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST))
+                .when(breachedPasswordService).rejectIfBreached("pass123");
+
+        assertThatThrownBy(() -> authService.register(new RegisterRequest("alice", "pass123")))
+                .isInstanceOf(ResponseStatusException.class);
+
+        verify(userRepository, never()).save(any());
     }
 
     // ── login ─────────────────────────────────────────────────────────────────

@@ -43,6 +43,7 @@ services:
       APP_JWT_PRIVATE_KEY: ${APP_JWT_PRIVATE_KEY}
       APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY}
       METRICS_PASSWORD: ${METRICS_PASSWORD}
+      BREACH_CHECK_ENABLED: ${BREACH_CHECK_ENABLED:-true}
     depends_on:
       postgres:
         condition: service_healthy

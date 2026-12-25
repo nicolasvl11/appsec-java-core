@@ -16,6 +16,11 @@ import com.nicolas.appsec.ratelimit.RateLimiter;
 import com.nicolas.appsec.ratelimit.RateLimitFilter;
 import com.nicolas.appsec.ratelimit.RedisRateLimiter;
 import com.nicolas.appsec.ratelimit.TrustedProxyConfig;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -157,6 +162,35 @@ public class SecurityConfig {
         return new RestAccessDeniedHandler(objectMapper, auditService);
     }
 
+    /**
+     * Prometheus cannot obtain a JWT, so its endpoint accepts HTTP Basic with a dedicated account
+     * that is valid nowhere else. Without a configured password, the endpoint stays closed.
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain metricsFilterChain(
+            HttpSecurity http,
+            PasswordEncoder passwordEncoder,
+            @Value("${app.metrics.password:}") String password
+    ) throws Exception {
+        InMemoryUserDetailsManager scrapers = new InMemoryUserDetailsManager();
+        if (!password.isBlank()) {
+            scrapers.createUser(User.withUsername("prometheus")
+                    .password(passwordEncoder.encode(password)).roles("METRICS").build());
+        }
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(scrapers);
+        provider.setPasswordEncoder(passwordEncoder);
+
+        return http
+                .securityMatcher("/actuator/prometheus")
+                .authenticationManager(new ProviderManager(provider))
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("METRICS"))
+                .httpBasic(Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .build();
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -195,6 +229,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/ping").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

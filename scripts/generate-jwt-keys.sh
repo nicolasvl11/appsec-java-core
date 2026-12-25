@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generates an RSA-2048 key pair for JWT RS256 signing and prints the
+# Generates a password for the Prometheus account and an RSA-2048 key pair for JWT RS256 signing and prints the
 # Base64-encoded DER values ready to paste into APP_JWT_PRIVATE_KEY / APP_JWT_PUBLIC_KEY.
 set -euo pipefail
 
@@ -17,3 +17,4 @@ echo "# Add these to your .env file or export them before running the app / dock
 echo ""
 echo "APP_JWT_PRIVATE_KEY=$PRIVATE"
 echo "APP_JWT_PUBLIC_KEY=$PUBLIC"
+echo "METRICS_PASSWORD=$(openssl rand -hex 24)"

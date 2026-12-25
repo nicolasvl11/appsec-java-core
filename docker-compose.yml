@@ -42,6 +42,7 @@ services:
       MANAGEMENT_HEALTH_REDIS_ENABLED: "true"
       APP_JWT_PRIVATE_KEY: ${APP_JWT_PRIVATE_KEY}
       APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY}
+      METRICS_PASSWORD: ${METRICS_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,6 +80,8 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    secrets:
+      - metrics_password
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
     depends_on:
@@ -99,6 +102,10 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning
     depends_on:
       - prometheus
+
+secrets:
+  metrics_password:
+    environment: METRICS_PASSWORD
 
 volumes:
   pgdata:

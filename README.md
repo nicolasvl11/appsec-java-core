@@ -215,7 +215,7 @@ Two GitHub Actions workflows:
 
 | Workflow | Trigger | Steps |
 |----------|---------|-------|
-| **CI — Test & Coverage** (`ci.yml`) | All branches & PRs | Java 21 setup → `./mvnw test` (`RUN_TC=true`) → JaCoCo report → frontend lint, tests and build. A second job starts the full stack and runs `scripts/verify/checks.py` |
+| **CI — Test & Coverage** (`ci.yml`) | PRs and pushes to `main` | Java 21 setup → `./mvnw test` (`RUN_TC=true`) → JaCoCo report → frontend lint, tests and build. A second job starts the full stack and runs `scripts/verify/checks.py` |
 | **Docker — Build & Scan** (`docker.yml`) | Push to `main` only | Build image locally → Trivy report to the GitHub Security tab → **Trivy gate: a fixable CRITICAL stops the job** → push the scanned image |
 
 Both workflows cache Maven dependencies and Docker layers via GitHub Actions cache.

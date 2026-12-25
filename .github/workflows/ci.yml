@@ -2,6 +2,7 @@ name: CI — Test & Coverage
 
 on:
   push:
+    branches: [ "main" ]
   pull_request:
 
 permissions:

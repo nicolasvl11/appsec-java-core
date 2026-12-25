@@ -26,6 +26,10 @@ export const authService = {
     return apiClient.post('/api/v1/auth/register', { username, password });
   },
 
+  exchangeOAuth2Code(code) {
+    return apiClient.post('/api/v1/auth/oauth2/exchange', { code });
+  },
+
   saveToken(token) {
     localStorage.setItem('jwt', token);
   },

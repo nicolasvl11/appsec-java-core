@@ -31,6 +31,7 @@ class AuthServiceTest {
     @Mock LoginAttemptService loginAttemptService;
     @Mock RefreshTokenService refreshTokenService;
     @Mock AuditEventService auditService;
+    @Mock OAuth2LoginCodeService loginCodeService;
     @InjectMocks AuthService authService;
 
     @BeforeEach

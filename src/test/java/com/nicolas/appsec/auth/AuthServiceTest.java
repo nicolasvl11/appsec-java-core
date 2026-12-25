@@ -188,13 +188,14 @@ class AuthServiceTest {
     void refresh_issues_new_token_pair() {
         User alice = new User("alice", "hashed", Role.ADMIN);
         when(refreshTokenService.verify("rt")).thenReturn("alice");
+        when(refreshTokenService.rotate("rt")).thenReturn("new-rt");
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
 
         AuthResponse resp = authService.refresh("rt");
 
         assertThat(resp.token()).isEqualTo("access-token");
         assertThat(resp.role()).isEqualTo("ADMIN");
-        verify(refreshTokenService).revoke("rt");
+        verify(refreshTokenService).rotate("rt");
         verify(auditService).recordSecurityEvent(eq("alice"), eq("token_refresh"),
                 eq("/api/v1/auth/refresh"), any());
     }

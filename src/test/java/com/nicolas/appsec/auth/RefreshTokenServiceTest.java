@@ -1,5 +1,6 @@
 package com.nicolas.appsec.auth;
 
+import com.nicolas.appsec.ratelimit.TrustedProxyConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -10,6 +11,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,7 +25,7 @@ class RefreshTokenServiceTest {
     RefreshTokenService service;
 
     @BeforeEach
-    void setUp() { service = new RefreshTokenService(repo); }
+    void setUp() { service = new RefreshTokenService(repo, new TrustedProxyConfig(Set.of())); }
 
     @Test
     void generate_persists_token_and_returns_raw() {
@@ -78,6 +80,17 @@ class RefreshTokenServiceTest {
         assertThatThrownBy(() -> service.verify(raw))
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessageContaining("expired");
+    }
+
+    @Test
+    void rotate_rejects_a_token_that_another_request_already_used() {
+        String hash = RefreshTokenService.sha256("raced");
+        when(repo.findByTokenHash(hash))
+                .thenReturn(Optional.of(new RefreshToken(hash, "alice", Instant.now().plusSeconds(3600))));
+        when(repo.consume(hash)).thenReturn(0);
+
+        assertThatThrownBy(() -> service.rotate("raced")).isInstanceOf(BadCredentialsException.class);
+        verify(repo, never()).save(any());
     }
 
     @Test

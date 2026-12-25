@@ -34,26 +34,6 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         return path.startsWith("/actuator");
     }
 
-    private String resolveClientIp(HttpServletRequest request) {
-        String remote = request.getRemoteAddr();
-        String xff = request.getHeader("X-Forwarded-For");
-
-        if (xff == null || xff.isBlank()) {
-            return remote;
-        }
-
-        if (!trustedProxyConfig.isTrusted(remote)) {
-            return remote;
-        }
-
-        String ip = xff.split(",")[0].trim();
-        if (ip.matches("^[0-9a-fA-F:.]+$")) {
-            return ip;
-        }
-
-        return remote;
-    }
-
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -72,7 +52,7 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                 actor = auth.getName();
             }
 
-            String ip = resolveClientIp(request);
+            String ip = trustedProxyConfig.clientIp(request);
             String requestId = (String) request.getAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE);
 
             metrics.incrementHttpRequests();

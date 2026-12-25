@@ -40,26 +40,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
               || path.startsWith("/api/v1/auth/"));
     }
 
-    private String resolveClientIp(HttpServletRequest request) {
-        String remote = request.getRemoteAddr();
-
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff == null || xff.isBlank()) return remote;
-
-        if (!trustedProxyConfig.isTrusted(remote)) return remote;
-
-        String ip = xff.split(",")[0].trim();
-        if (ip.matches("^[0-9a-fA-F:.]+$")) return ip;
-
-        return remote;
-    }
-
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
 
         String path = request.getRequestURI();
-        String ip = resolveClientIp(request);
+        String ip = trustedProxyConfig.clientIp(request);
 
         int windowSeconds = 60;
         int limit = switch (path) {

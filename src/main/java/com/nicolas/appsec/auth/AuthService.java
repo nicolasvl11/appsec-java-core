@@ -159,8 +159,6 @@ public class AuthService implements UserDetailsService {
 
     public AuthResponse refresh(String rawRefreshToken) {
         String username = refreshTokenService.verify(rawRefreshToken);
-        refreshTokenService.revoke(rawRefreshToken);
-
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
@@ -171,7 +169,7 @@ public class AuthService implements UserDetailsService {
         auditService.recordSecurityEvent(username, "token_refresh", "/api/v1/auth/refresh", Map.of());
 
         String newAccess   = jwtService.generateToken(username, user.getRole().name());
-        String newRefresh  = refreshTokenService.generate(username);
+        String newRefresh  = refreshTokenService.rotate(rawRefreshToken);
         return new AuthResponse(newAccess, newRefresh, username, user.getRole().name());
     }
 }

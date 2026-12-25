@@ -45,6 +45,7 @@ A trust boundary is a point where data arrives from somewhere the API does not c
 | Logging in with a stolen password | Optional second factor. Codes work once, and there are 5 attempts per user every 15 minutes | `TwoFactorIntegrationTest`, `scripts/verify/checks.py` |
 | Bypassing the rate limit with a fake IP | `X-Forwarded-For` is accepted only from trusted proxies | `RateLimitFilterIntegrationTest` |
 | A stolen refresh token keeps working | Logout and password change revoke every refresh token of the user | `SessionRevocationIntegrationTest`, `scripts/verify/checks.py` |
+| A session on a lost or unknown device | Users see their sessions and close them one by one | `SessionIntegrationTest`, `scripts/verify/checks.py` |
 | Tokens leak through browser history or logs | The OAuth2 redirect carries a one-time code that expires in 60 seconds | `OAuth2LoginCodeIntegrationTest`, `OAuth2LoginSuccessHandlerTest` |
 | A user reads the activity or IP address of others | Audit events require the ADMIN role | `AuditEventControllerTest`, `scripts/verify/checks.py` |
 | A vulnerable image is published | The image is scanned first, and a fixable CRITICAL vulnerability stops the job | `.github/workflows/docker.yml` |
@@ -73,6 +74,7 @@ Rate limiting, account lockout and the list of logged-out access tokens use Redi
 - **The audit log is not tamper-proof.** Anyone with write access to the database can change it. Real customers would need a copy in a separate system.
 - **The second login factor is optional.** For users who do not enable it, a stolen password is enough to log in. OAuth2 accounts depend on the second factor of their provider.
 - **Losing the phone and the recovery codes locks the account.** There is no self-service recovery, and administrators have no endpoint to reset the second factor.
+- **A closed session can last up to 15 minutes more.** Closing it stops its refresh token, but the access token already issued works until it expires. The device name comes from the browser and can be forged.
 - **Phishing can still work.** A fake page can ask for a code and use it within its 30 seconds. Passkeys would prevent this.
 - **The API does not provide HTTPS itself.** It needs a proxy or load balancer in front of it.
 - **The breached password check can be skipped.** If Have I Been Pwned does not answer in 2 seconds, the password is accepted so that users can still register. Passwords set before the check existed are not reviewed.

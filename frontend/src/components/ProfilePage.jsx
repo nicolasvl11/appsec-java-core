@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/apiClient';
 import { authService } from '../services/authService';
+import SessionsCard from './SessionsCard';
 import TwoFactorCard from './TwoFactorCard';
 
 function Spinner({ size = 14 }) {
@@ -252,6 +253,8 @@ export default function ProfilePage() {
             )}
 
             {!profile.provider && <TwoFactorCard initiallyEnabled={Boolean(profile.twoFactorEnabled)} />}
+
+            <SessionsCard />
 
             {profile.provider && (
               <div className="rounded-2xl p-5 border" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
